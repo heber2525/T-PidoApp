@@ -20,3 +20,21 @@ Alcance:
 Navegación:
 Proveedores → Proveedor [Productos | Pedidos (pendientes/historial) | Facturas (pendientes/pagadas)]
 Pedido pendiente → comprobar → cámara → revisión
+
+Hecho:
+
+- Esqueleto de navegación funcionando:
+  - index raíz: lista de proveedores de prueba con Link a /proveedor/1, 2, 3
+  - proveedor/[id]/\_layout con Tabs
+  - Pestañas vacías: index (Productos), pedidos, facturas
+
+Decisiones:
+
+- Ids numéricos en las rutas, no nombres
+- Primero esqueleto de navegación, después diseño de BD, después componentes
+
+Problemas:
+
+- Confusión entre los dos index.tsx → mirar la ruta en las migas de pan del editor
+- "Element type is invalid" → archivos de [id] vacíos sin export default
+- Commit accidental de todo junto → mirar git status antes de cada commit
