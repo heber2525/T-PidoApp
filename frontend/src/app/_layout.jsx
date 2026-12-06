@@ -1,12 +1,11 @@
-import { Session } from '@supabase/supabase-js';
 import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
-import { supabase } from '@/lib/supabase';
+import { supabase } from '../lib/supabase';
 
 export default function LayoutRaiz() {
-  const [sesion, setSesion] = useState<Session | null>(null);
+  const [sesion, setSesion] = useState(null);
   const [comprobando, setComprobando] = useState(true);
 
   useEffect(() => {
@@ -39,6 +38,7 @@ export default function LayoutRaiz() {
 
       <Stack.Protected guard={sesion === null}>
         <Stack.Screen name="login" options={{ headerShown: false }} />
+        <Stack.Screen name="registro" options={{ headerShown: false }} />
       </Stack.Protected>
     </Stack>
   );

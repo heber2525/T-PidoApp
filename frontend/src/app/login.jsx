@@ -1,3 +1,4 @@
+import { Link } from 'expo-router';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -8,7 +9,7 @@ import {
   View,
 } from 'react-native';
 
-import { supabase } from '@/lib/supabase';
+import { supabase } from '../lib/supabase';
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -69,6 +70,10 @@ export default function Login() {
           <Text style={estilos.textoBoton}>Entrar</Text>
         )}
       </Pressable>
+
+      <Link href="/registro" style={estilos.enlace}>
+        ¿No tienes cuenta? Regístrate
+      </Link>
     </View>
   );
 }
@@ -115,5 +120,10 @@ const estilos = StyleSheet.create({
     color: '#fff',
     fontSize: 16,
     fontWeight: 'bold',
+  },
+  enlace: {
+    marginTop: 20,
+    textAlign: 'center',
+    color: '#1E3A5F',
   },
 });

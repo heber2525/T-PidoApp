@@ -1,42 +1,142 @@
-import { Link, Stack } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Link, Stack, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 
-import { supabase } from '@/lib/supabase';
+import { peticionApi } from '../lib/api';
+import { supabase } from '../lib/supabase';
 
 export default function Index() {
+  const [proveedores, setProveedores] = useState([]);
+  const [busqueda, setBusqueda] = useState('');
+  const [cargando, setCargando] = useState(true);
+  const [mensajeError, setMensajeError] = useState('');
+
+  async function cargarProveedores(texto) {
+    setMensajeError('');
+    try {
+      let ruta = '/api/proveedores';
+      if (texto.trim() !== '') {
+        ruta = ruta + '?buscar=' + encodeURIComponent(texto.trim());
+      }
+      const datos = await peticionApi(ruta);
+      setProveedores(datos);
+    } catch (error) {
+      setMensajeError('No se han podido cargar los proveedores');
+    }
+    setCargando(false);
+  }
+
+  useFocusEffect(
+    useCallback(() => {
+      cargarProveedores(busqueda);
+    }, [busqueda])
+  );
+
   async function cerrarSesion() {
     await supabase.auth.signOut();
   }
 
   return (
-    <View style={styles.container}>
+    <View style={estilos.contenedor}>
       <Stack.Screen
         options={{
           headerRight: () => (
             <Pressable onPress={cerrarSesion}>
-              <Text style={styles.salir}>Salir</Text>
+              <Text style={estilos.salir}>Salir</Text>
             </Pressable>
           ),
         }}
       />
 
-      <Text>Proveedores</Text>
-      <Link href="/proveedor/1">BGroup</Link>
-      <Link href="/proveedor/2">Coca Cola</Link>
-      <Link href="/proveedor/3">Berlys</Link>
+      <TextInput
+        style={estilos.buscador}
+        placeholder="Buscar proveedor..."
+        value={busqueda}
+        onChangeText={setBusqueda}
+      />
+
+      {mensajeError !== '' && <Text style={estilos.error}>{mensajeError}</Text>}
+
+      {cargando ? (
+        <ActivityIndicator size="large" style={estilos.cargando} />
+      ) : (
+        <FlatList
+          data={proveedores}
+          keyExtractor={(proveedor) => proveedor.id.toString()}
+          renderItem={({ item }) => (
+            <Link href={'/proveedor/' + item.id} asChild>
+              <Pressable style={estilos.tarjeta}>
+                <Text style={estilos.nombre}>{item.nombreComercial}</Text>
+                {item.categoria ? (
+                  <Text style={estilos.categoria}>{item.categoria}</Text>
+                ) : null}
+              </Pressable>
+            </Link>
+          )}
+          ListEmptyComponent={
+            <Text style={estilos.vacio}>Todavía no tienes proveedores</Text>
+          }
+        />
+      )}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
+const estilos = StyleSheet.create({
+  contenedor: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    padding: 16,
+    backgroundColor: '#F5F6F8',
   },
   salir: {
     color: '#C62828',
     fontWeight: 'bold',
     fontSize: 16,
+  },
+  buscador: {
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#ddd',
+    borderRadius: 8,
+    padding: 12,
+    fontSize: 16,
+    marginBottom: 12,
+  },
+  error: {
+    color: '#C62828',
+    textAlign: 'center',
+    marginBottom: 12,
+  },
+  cargando: {
+    marginTop: 40,
+  },
+  tarjeta: {
+    backgroundColor: '#fff',
+    padding: 16,
+    borderRadius: 8,
+    marginBottom: 10,
+  },
+  nombre: {
+    fontSize: 17,
+    fontWeight: 'bold',
+    color: '#1E3A5F',
+  },
+  categoria: {
+    fontSize: 14,
+    color: '#666',
+    marginTop: 4,
+  },
+  vacio: {
+    textAlign: 'center',
+    color: '#888',
+    marginTop: 40,
   },
 });

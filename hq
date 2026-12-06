@@ -1,0 +1,16 @@
+backend/src/main/java/com/tpido/backend/controlador/ControladorProveedor.java
+backend/src/main/java/com/tpido/backend/modelo/Establecimiento.java
+backend/src/main/java/com/tpido/backend/modelo/Proveedor.java
+backend/src/main/java/com/tpido/backend/repositorio/EstablecimientoRepositorio.java
+backend/src/main/java/com/tpido/backend/repositorio/ProveedorRepositorio.java
+backend/src/main/java/com/tpido/backend/servicio/EstablecimientoServicio.java
+backend/src/main/java/com/tpido/backend/servicio/ProveedorServicio.java
+frontend/jsconfig.json
+frontend/src/app/_layout.jsx
+frontend/src/app/index.jsx
+frontend/src/app/login.jsx
+frontend/src/app/proveedor/[id]/_layout.jsx
+frontend/src/app/proveedor/[id]/facturas.jsx
+frontend/src/app/proveedor/[id]/index.jsx
+frontend/src/app/proveedor/[id]/pedidos.jsx
+frontend/src/lib/supabase.js
