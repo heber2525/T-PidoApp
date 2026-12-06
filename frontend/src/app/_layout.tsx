@@ -1,5 +1,45 @@
-import { Stack } from "expo-router";
+import { Session } from '@supabase/supabase-js';
+import { Stack } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, View } from 'react-native';
 
-export default function RootLayout() {
-  return <Stack />;
+import { supabase } from '@/lib/supabase';
+
+export default function LayoutRaiz() {
+  const [sesion, setSesion] = useState<Session | null>(null);
+  const [comprobando, setComprobando] = useState(true);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      setSesion(data.session);
+      setComprobando(false);
+    });
+
+    const { data } = supabase.auth.onAuthStateChange((_evento, nuevaSesion) => {
+      setSesion(nuevaSesion);
+    });
+
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  if (comprobando) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center' }}>
+        <ActivityIndicator size="large" />
+      </View>
+    );
+  }
+
+  return (
+    <Stack>
+      <Stack.Protected guard={sesion !== null}>
+        <Stack.Screen name="index" options={{ title: 'Proveedores' }} />
+        <Stack.Screen name="proveedor/[id]" options={{ title: 'Proveedor' }} />
+      </Stack.Protected>
+
+      <Stack.Protected guard={sesion === null}>
+        <Stack.Screen name="login" options={{ headerShown: false }} />
+      </Stack.Protected>
+    </Stack>
+  );
 }
