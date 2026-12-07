@@ -12,6 +12,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 
 @Entity
 @Table(name = "proveedores")
@@ -37,8 +38,10 @@ public class Proveedor {
     @Column(name = "persona_contacto")
     private String personaContacto;
 
+    @Pattern(regexp = "^$|^\\+?[0-9 ]{9,15}$", message = "El teléfono no es válido")
     private String telefono;
 
+    @Pattern(regexp = "^$|^[0-9]{11,15}$", message = "El WhatsApp debe llevar el prefijo del país, por ejemplo 34600111222")
     private String whatsapp;
 
     @Email(message = "El email no es válido")

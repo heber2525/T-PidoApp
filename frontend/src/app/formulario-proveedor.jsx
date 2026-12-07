@@ -25,6 +25,24 @@ const proveedorVacio = {
   observaciones: '',
 };
 
+const patronEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const patronTelefono = /^\+?[0-9 ]{9,15}$/;
+const patronWhatsapp = /^[0-9]{11,15}$/;
+
+function limpiarWhatsapp(numero) {
+  let limpio = numero.replace(/[\s\-()]/g, '');
+  if (limpio.startsWith('+')) {
+    limpio = limpio.slice(1);
+  }
+  if (limpio.startsWith('00')) {
+    limpio = limpio.slice(2);
+  }
+  if (/^[6789][0-9]{8}$/.test(limpio)) {
+    limpio = '34' + limpio;
+  }
+  return limpio;
+}
+
 export default function FormularioProveedor() {
   const { id } = useLocalSearchParams();
   const esEdicion = id !== undefined;
@@ -61,8 +79,28 @@ export default function FormularioProveedor() {
   async function guardar() {
     setMensajeError('');
 
-    if (proveedor.nombreComercial.trim() === '') {
+    const datos = {
+      ...proveedor,
+      nombreComercial: proveedor.nombreComercial.trim(),
+      email: proveedor.email.trim(),
+      telefono: proveedor.telefono.trim(),
+      whatsapp: limpiarWhatsapp(proveedor.whatsapp),
+    };
+
+    if (datos.nombreComercial === '') {
       setMensajeError('El nombre comercial es obligatorio');
+      return;
+    }
+    if (datos.email !== '' && !patronEmail.test(datos.email)) {
+      setMensajeError('El email no es válido');
+      return;
+    }
+    if (datos.telefono !== '' && !patronTelefono.test(datos.telefono)) {
+      setMensajeError('El teléfono no es válido');
+      return;
+    }
+    if (datos.whatsapp !== '' && !patronWhatsapp.test(datos.whatsapp)) {
+      setMensajeError('El WhatsApp no es válido. Ejemplo: 34600111222');
       return;
     }
 
@@ -71,17 +109,17 @@ export default function FormularioProveedor() {
       if (esEdicion) {
         await peticionApi('/api/proveedores/' + id, {
           method: 'PUT',
-          body: JSON.stringify(proveedor),
+          body: JSON.stringify(datos),
         });
       } else {
         await peticionApi('/api/proveedores', {
           method: 'POST',
-          body: JSON.stringify(proveedor),
+          body: JSON.stringify(datos),
         });
       }
       router.back();
     } catch (error) {
-      setMensajeError('No se ha podido guardar. Revisa los datos.');
+      setMensajeError('No se ha podido guardar. ' + error.message);
     }
     setGuardando(false);
   }
