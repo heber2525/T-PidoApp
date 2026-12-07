@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.tpido.backend.dto.ArchivoBase64;
 import com.tpido.backend.modelo.Proveedor;
 import com.tpido.backend.servicio.ProveedorServicio;
 
@@ -53,6 +54,13 @@ public class ControladorProveedor {
     public Proveedor actualizar(@AuthenticationPrincipal Jwt token, @PathVariable Integer id,
                                 @Valid @RequestBody Proveedor proveedor) {
         return proveedorServicio.actualizar(obtenerUsuarioId(token), id, proveedor);
+    }
+
+    @PostMapping("/{id}/logo")
+    public Proveedor cambiarLogo(@AuthenticationPrincipal Jwt token,
+                                 @PathVariable Integer id,
+                                 @Valid @RequestBody ArchivoBase64 archivo) {
+        return proveedorServicio.cambiarLogo(obtenerUsuarioId(token), id, archivo);
     }
 
     @DeleteMapping("/{id}")

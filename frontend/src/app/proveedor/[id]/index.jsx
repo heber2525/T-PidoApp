@@ -1,282 +1,174 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import {
-  Link,
-  router,
-  Stack,
-  useFocusEffect,
-  useLocalSearchParams,
-} from 'expo-router';
+import { Link, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
-  Linking,
-  Platform,
+  FlatList,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 
-import { peticionApi } from '../../../lib/api';
+import LogoProveedor from '../componentes/LogoProveedor';
+import { peticionApi } from '../lib/api';
+import { supabase } from '../lib/supabase';
 
-function BotonSeccion({ icono, titulo, ruta }) {
-  return (
-    <Link href={ruta} asChild>
-      <Pressable style={estilos.botonSeccion}>
-        <Ionicons name={icono} size={26} color="#1E3A5F" />
-        <Text style={estilos.tituloSeccion}>{titulo}</Text>
-      </Pressable>
-    </Link>
-  );
-}
-
-export default function FichaProveedor() {
-  const { id } = useLocalSearchParams();
-  const [proveedor, setProveedor] = useState(null);
+export default function Index() {
+  const [proveedores, setProveedores] = useState([]);
+  const [busqueda, setBusqueda] = useState('');
+  const [cargando, setCargando] = useState(true);
   const [mensajeError, setMensajeError] = useState('');
+
+  async function cargarProveedores(texto) {
+    setMensajeError('');
+    try {
+      let ruta = '/api/proveedores';
+      if (texto.trim() !== '') {
+        ruta = ruta + '?buscar=' + encodeURIComponent(texto.trim());
+      }
+      const datos = await peticionApi(ruta);
+      setProveedores(datos);
+    } catch (error) {
+      setMensajeError('No se han podido cargar los proveedores');
+    }
+    setCargando(false);
+  }
 
   useFocusEffect(
     useCallback(() => {
-      cargarProveedor();
-    }, [id])
+      cargarProveedores(busqueda);
+    }, [busqueda])
   );
 
-  async function cargarProveedor() {
-    try {
-      const datos = await peticionApi('/api/proveedores/' + id);
-      setProveedor(datos);
-    } catch (error) {
-      setMensajeError('No se ha podido cargar el proveedor');
-    }
+  async function cerrarSesion() {
+    await supabase.auth.signOut();
   }
-
-  function confirmarBorrado() {
-    const mensaje =
-      '¿Seguro que quieres borrar ' +
-      proveedor.nombreComercial +
-      '? También se borrarán sus productos, pedidos y facturas.';
-
-    if (Platform.OS === 'web') {
-      if (window.confirm(mensaje)) {
-        borrar();
-      }
-      return;
-    }
-
-    Alert.alert('Borrar proveedor', mensaje, [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Borrar', style: 'destructive', onPress: borrar },
-    ]);
-  }
-
-  async function borrar() {
-    try {
-      await peticionApi('/api/proveedores/' + id, { method: 'DELETE' });
-      router.dismissTo('/');
-    } catch (error) {
-      setMensajeError('No se ha podido borrar el proveedor');
-    }
-  }
-
-  if (mensajeError !== '') {
-    return <Text style={estilos.error}>{mensajeError}</Text>;
-  }
-
-  if (proveedor === null) {
-    return <ActivityIndicator size="large" style={estilos.cargando} />;
-  }
-
-  const subtitulo = [proveedor.categoria, proveedor.personaContacto]
-    .filter(Boolean)
-    .join(' · ');
 
   return (
-    <ScrollView contentContainerStyle={estilos.contenedor}>
+    <View style={estilos.contenedor}>
       <Stack.Screen
         options={{
-          title: proveedor.nombreComercial,
           headerRight: () => (
-            <Link href={'/formulario-proveedor?id=' + id} asChild>
-              <Pressable>
-                <Text style={estilos.editar}>Editar</Text>
-              </Pressable>
-            </Link>
+            <Pressable onPress={cerrarSesion}>
+              <Text style={estilos.salir}>Salir</Text>
+            </Pressable>
           ),
         }}
       />
 
-      <Text style={estilos.nombre}>{proveedor.nombreComercial}</Text>
-      {subtitulo !== '' ? (
-        <Text style={estilos.subtitulo}>{subtitulo}</Text>
-      ) : null}
+      <TextInput
+        style={estilos.buscador}
+        placeholder="Buscar proveedor..."
+        value={busqueda}
+        onChangeText={setBusqueda}
+      />
 
-      <View style={estilos.fila}>
-        {proveedor.telefono ? (
-          <Pressable
-            style={estilos.botonContacto}
-            onPress={() => Linking.openURL('tel:' + proveedor.telefono)}
-          >
-            <Ionicons name="call-outline" size={18} color="#1E3A5F" />
-            <Text style={estilos.textoContacto}>Llamar</Text>
-          </Pressable>
-        ) : null}
-        {proveedor.whatsapp ? (
-          <Pressable
-            style={[estilos.botonContacto, estilos.botonWhatsapp]}
-            onPress={() =>
-              Linking.openURL('https://wa.me/' + proveedor.whatsapp)
-            }
-          >
-            <Ionicons name="logo-whatsapp" size={18} color="#1B7A34" />
-            <Text style={[estilos.textoContacto, estilos.textoWhatsapp]}>
-              WhatsApp
-            </Text>
-          </Pressable>
-        ) : null}
-      </View>
+      {mensajeError !== '' && <Text style={estilos.error}>{mensajeError}</Text>}
 
-      <Link href={'/proveedor/' + id + '/nuevo-pedido'} asChild>
-        <Pressable style={estilos.botonPedido}>
-          <Ionicons name="cart-outline" size={22} color="#fff" />
-          <Text style={estilos.textoPedido}>Hacer pedido</Text>
+      {cargando ? (
+        <ActivityIndicator size="large" style={estilos.cargando} />
+      ) : (
+        <FlatList
+          data={proveedores}
+          keyExtractor={(proveedor) => proveedor.id.toString()}
+          renderItem={({ item }) => (
+            <Link href={'/proveedor/' + item.id} asChild>
+              <Pressable style={estilos.tarjeta}>
+                <LogoProveedor
+                  rutaLogo={item.rutaLogo}
+                  nombre={item.nombreComercial}
+                  tamano={48}
+                />
+                <View style={estilos.textos}>
+                  <Text style={estilos.nombre}>{item.nombreComercial}</Text>
+                  {item.categoria ? (
+                    <Text style={estilos.categoria}>{item.categoria}</Text>
+                  ) : null}
+                </View>
+              </Pressable>
+            </Link>
+          )}
+          ListEmptyComponent={
+            <Text style={estilos.vacio}>Todavía no tienes proveedores</Text>
+          }
+        />
+      )}
+
+      <Link href="/formulario-proveedor" asChild>
+        <Pressable style={estilos.botonNuevo}>
+          <Text style={estilos.textoBotonNuevo}>+ Nuevo proveedor</Text>
         </Pressable>
       </Link>
-
-      <View style={estilos.cuadricula}>
-        <BotonSeccion
-          icono="cube-outline"
-          titulo="Productos"
-          ruta={'/proveedor/' + id + '/productos'}
-        />
-        <BotonSeccion
-          icono="time-outline"
-          titulo="Pedidos"
-          ruta={'/proveedor/' + id + '/pedidos'}
-        />
-        <BotonSeccion
-          icono="document-text-outline"
-          titulo="Facturas"
-          ruta={'/proveedor/' + id + '/facturas'}
-        />
-        <BotonSeccion
-          icono="pricetag-outline"
-          titulo="Ofertas"
-          ruta={'/proveedor/' + id + '/ofertas'}
-        />
-      </View>
-
-      <Pressable style={estilos.botonBorrar} onPress={confirmarBorrado}>
-        <Text style={estilos.textoBorrar}>Borrar proveedor</Text>
-      </Pressable>
-    </ScrollView>
+    </View>
   );
 }
 
 const estilos = StyleSheet.create({
   contenedor: {
-    padding: 24,
-    width: '100%',
-    maxWidth: 500,
-    alignSelf: 'center',
+    flex: 1,
+    padding: 16,
+    backgroundColor: '#F5F6F8',
   },
-  cargando: {
-    marginTop: 40,
+  salir: {
+    color: '#C62828',
+    fontWeight: 'bold',
+    fontSize: 16,
+  },
+  buscador: {
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#ddd',
+    borderRadius: 8,
+    padding: 12,
+    fontSize: 16,
+    marginBottom: 12,
   },
   error: {
     color: '#C62828',
     textAlign: 'center',
-    marginTop: 40,
-  },
-  editar: {
-    color: '#1E3A5F',
-    fontWeight: 'bold',
-    fontSize: 16,
-  },
-  nombre: {
-    fontSize: 26,
-    fontWeight: 'bold',
-    color: '#1E3A5F',
-  },
-  subtitulo: {
-    fontSize: 15,
-    color: '#666',
-    marginTop: 4,
-  },
-  fila: {
-    flexDirection: 'row',
-    gap: 12,
-    marginTop: 16,
-  },
-  botonContacto: {
-    flex: 1,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 6,
-    borderWidth: 1,
-    borderColor: '#C9D2DC',
-    backgroundColor: '#fff',
-    padding: 10,
-    borderRadius: 8,
-  },
-  botonWhatsapp: {
-    borderColor: '#BFE3C8',
-    backgroundColor: '#EAF7EE',
-  },
-  textoContacto: {
-    color: '#1E3A5F',
-    fontWeight: 'bold',
-    fontSize: 15,
-  },
-  textoWhatsapp: {
-    color: '#1B7A34',
-  },
-  botonPedido: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: '#1E3A5F',
-    padding: 18,
-    borderRadius: 12,
-    marginTop: 20,
-  },
-  textoPedido: {
-    color: '#fff',
-    fontSize: 18,
-    fontWeight: 'bold',
-  },
-  cuadricula: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    marginTop: 16,
-  },
-  botonSeccion: {
-    width: '48%',
-    backgroundColor: '#fff',
-    borderWidth: 1,
-    borderColor: '#E1E5EA',
-    borderRadius: 12,
-    padding: 18,
     marginBottom: 12,
   },
-  tituloSeccion: {
-    fontSize: 16,
+  cargando: {
+    marginTop: 40,
+  },
+  tarjeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    backgroundColor: '#fff',
+    padding: 14,
+    borderRadius: 10,
+    marginBottom: 10,
+  },
+  textos: {
+    flex: 1,
+  },
+  nombre: {
+    fontSize: 17,
     fontWeight: 'bold',
-    color: '#222',
+    color: '#1E3A5F',
+  },
+  categoria: {
+    fontSize: 14,
+    color: '#666',
+    marginTop: 2,
+  },
+  vacio: {
+    textAlign: 'center',
+    color: '#888',
+    marginTop: 40,
+  },
+  botonNuevo: {
+    backgroundColor: '#1E3A5F',
+    padding: 16,
+    borderRadius: 8,
+    alignItems: 'center',
     marginTop: 8,
   },
-  botonBorrar: {
-    padding: 12,
-    alignItems: 'center',
-    marginTop: 12,
-  },
-  textoBorrar: {
-    color: '#C62828',
+  textoBotonNuevo: {
+    color: '#fff',
+    fontSize: 16,
     fontWeight: 'bold',
-    fontSize: 15,
   },
 });

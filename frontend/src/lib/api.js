@@ -1,6 +1,7 @@
 import { supabase } from './supabase';
 
 const urlApi = process.env.EXPO_PUBLIC_API_URL;
+const urlSupabase = process.env.EXPO_PUBLIC_SUPABASE_URL;
 
 export async function peticionApi(ruta, opciones = {}) {
   const { data } = await supabase.auth.getSession();
@@ -24,4 +25,21 @@ export async function peticionApi(ruta, opciones = {}) {
   }
 
   return respuesta.json();
+}
+
+export async function subirImagen(ruta, imagen) {
+  return peticionApi(ruta, {
+    method: 'POST',
+    body: JSON.stringify({
+      contenido: imagen.base64,
+      tipo: imagen.mimeType ?? 'image/jpeg',
+    }),
+  });
+}
+
+export function urlLogo(rutaLogo) {
+  if (!rutaLogo) {
+    return null;
+  }
+  return urlSupabase + '/storage/v1/object/public/logos/' + rutaLogo;
 }

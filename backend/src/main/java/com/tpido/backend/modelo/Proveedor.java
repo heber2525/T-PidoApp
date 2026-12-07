@@ -3,6 +3,7 @@ package com.tpido.backend.modelo;
 import java.time.LocalDateTime;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -52,6 +53,10 @@ public class Proveedor {
     private String categoria;
 
     private String observaciones;
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @Column(name = "ruta_logo")
+    private String rutaLogo;
 
     @Column(name = "fecha_creacion", insertable = false, updatable = false)
     private LocalDateTime fechaCreacion;
@@ -146,6 +151,14 @@ public class Proveedor {
 
     public void setObservaciones(String observaciones) {
         this.observaciones = observaciones;
+    }
+
+    public String getRutaLogo() {
+        return rutaLogo;
+    }
+
+    public void setRutaLogo(String rutaLogo) {
+        this.rutaLogo = rutaLogo;
     }
 
     public LocalDateTime getFechaCreacion() {
