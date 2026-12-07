@@ -2,8 +2,6 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -93,15 +91,17 @@ export default function FormularioProveedor() {
   }
 
   return (
-    <KeyboardAvoidingView
-      style={estilos.pantalla}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <View style={estilos.pantalla}>
       <Stack.Screen
         options={{ title: esEdicion ? 'Editar proveedor' : 'Nuevo proveedor' }}
       />
 
-      <ScrollView contentContainerStyle={estilos.contenedor}>
+      <ScrollView
+        contentContainerStyle={estilos.contenedor}
+        automaticallyAdjustKeyboardInsets
+        keyboardDismissMode="interactive"
+        keyboardShouldPersistTaps="handled"
+      >
         <Text style={estilos.etiqueta}>Nombre comercial *</Text>
         <TextInput
           style={estilos.campo}
@@ -202,7 +202,7 @@ export default function FormularioProveedor() {
           )}
         </Pressable>
       </ScrollView>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
@@ -215,7 +215,7 @@ const estilos = StyleSheet.create({
     flexGrow: 1,
     justifyContent: 'flex-start',
     paddingHorizontal: 24,
-    paddingTop: 25,
+    paddingTop: 30,
     paddingBottom: 24,
     width: '100%',
     maxWidth: 500,
