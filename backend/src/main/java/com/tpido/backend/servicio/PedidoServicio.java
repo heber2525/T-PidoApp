@@ -52,7 +52,7 @@ public class PedidoServicio {
         Pedido pedido = new Pedido();
         pedido.setProveedorId(proveedorId);
         pedido.setFecha(LocalDateTime.now());
-        pedido.setEstado("enviado");
+        pedido.setEstado("pendiente");
         pedido.setObservaciones(datos.observaciones());
 
         BigDecimal total = BigDecimal.ZERO;
@@ -70,5 +70,25 @@ public class PedidoServicio {
 
         pedido.setTotal(total.setScale(2, RoundingMode.HALF_UP));
         return pedidoRepositorio.save(pedido);
+    }
+
+    public Pedido confirmar(UUID usuarioId, Integer proveedorId, Integer id) {
+        Pedido pedido = obtenerPendiente(usuarioId, proveedorId, id);
+        pedido.setEstado("enviado");
+        pedido.setFecha(LocalDateTime.now());
+        return pedidoRepositorio.save(pedido);
+    }
+
+    public void cancelar(UUID usuarioId, Integer proveedorId, Integer id) {
+        Pedido pedido = obtenerPendiente(usuarioId, proveedorId, id);
+        pedidoRepositorio.delete(pedido);
+    }
+
+    private Pedido obtenerPendiente(UUID usuarioId, Integer proveedorId, Integer id) {
+        Pedido pedido = obtener(usuarioId, proveedorId, id);
+        if (!"pendiente".equals(pedido.getEstado())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "El pedido ya no está pendiente");
+        }
+        return pedido;
     }
 }

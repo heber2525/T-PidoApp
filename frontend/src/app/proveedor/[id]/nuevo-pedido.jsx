@@ -37,6 +37,8 @@ export default function NuevoPedido() {
   const [observaciones, setObservaciones] = useState('');
   const [revisando, setRevisando] = useState(false);
   const [enviando, setEnviando] = useState(false);
+  const [pedidoPendiente, setPedidoPendiente] = useState(null);
+  const [urlWhatsapp, setUrlWhatsapp] = useState('');
   const [mensajeError, setMensajeError] = useState('');
 
   useEffect(() => {
@@ -109,7 +111,7 @@ export default function NuevoPedido() {
 
     setEnviando(true);
     try {
-      await peticionApi('/api/proveedores/' + id + '/pedidos', {
+      const pedido = await peticionApi('/api/proveedores/' + id + '/pedidos', {
         method: 'POST',
         body: JSON.stringify({
           observaciones: observaciones,
@@ -125,12 +127,63 @@ export default function NuevoPedido() {
         proveedor.whatsapp +
         '?text=' +
         encodeURIComponent(crearMensaje());
+      setPedidoPendiente(pedido);
+      setUrlWhatsapp(url);
       await Linking.openURL(url);
-      router.back();
     } catch (error) {
       setMensajeError('No se ha podido guardar el pedido');
     }
     setEnviando(false);
+  }
+
+  async function confirmarEnvio() {
+    setMensajeError('');
+    try {
+      await peticionApi(
+        '/api/proveedores/' +
+          id +
+          '/pedidos/' +
+          pedidoPendiente.id +
+          '/confirmar',
+        {
+          method: 'PUT',
+        }
+      );
+      router.back();
+    } catch (error) {
+      setMensajeError('No se ha podido confirmar el pedido');
+    }
+  }
+
+  async function cancelarPedido() {
+    setMensajeError('');
+    try {
+      await peticionApi(
+        '/api/proveedores/' + id + '/pedidos/' + pedidoPendiente.id,
+        {
+          method: 'DELETE',
+        }
+      );
+      router.back();
+    } catch (error) {
+      setMensajeError('No se ha podido cancelar el pedido');
+    }
+  }
+
+  async function modificarPedido() {
+    setMensajeError('');
+    try {
+      await peticionApi(
+        '/api/proveedores/' + id + '/pedidos/' + pedidoPendiente.id,
+        {
+          method: 'DELETE',
+        }
+      );
+      setPedidoPendiente(null);
+      setRevisando(false);
+    } catch (error) {
+      setMensajeError('No se ha podido modificar el pedido');
+    }
   }
 
   if (mensajeError !== '' && proveedor === null) {
@@ -139,6 +192,46 @@ export default function NuevoPedido() {
 
   if (proveedor === null) {
     return <ActivityIndicator size="large" style={estilos.cargando} />;
+  }
+
+  if (pedidoPendiente !== null) {
+    return (
+      <View style={estilos.pantalla}>
+        <Stack.Screen options={{ title: 'Confirmar envío' }} />
+        <View style={estilos.contenedorConfirmar}>
+          <Text style={estilos.titulo}>
+            ¿Has enviado el pedido por WhatsApp?
+          </Text>
+          <Text style={estilos.aviso}>
+            Pedido a {proveedor.nombreComercial} por{' '}
+            {formatearPrecio(pedidoPendiente.total)}
+          </Text>
+
+          {mensajeError !== '' && (
+            <Text style={estilos.error}>{mensajeError}</Text>
+          )}
+
+          <Pressable style={estilos.botonWhatsapp} onPress={confirmarEnvio}>
+            <Text style={estilos.textoBoton}>Sí, lo he enviado</Text>
+          </Pressable>
+
+          <Pressable
+            style={estilos.botonContorno}
+            onPress={() => Linking.openURL(urlWhatsapp)}
+          >
+            <Text style={estilos.textoSecundario}>Abrir WhatsApp otra vez</Text>
+          </Pressable>
+
+          <Pressable style={estilos.botonContorno} onPress={modificarPedido}>
+            <Text style={estilos.textoSecundario}>Añadir más productos</Text>
+          </Pressable>
+
+          <Pressable style={estilos.botonSecundario} onPress={cancelarPedido}>
+            <Text style={estilos.textoCancelar}>Cancelar pedido</Text>
+          </Pressable>
+        </View>
+      </View>
+    );
   }
 
   if (revisando) {
@@ -383,6 +476,14 @@ const estilos = StyleSheet.create({
     maxWidth: 500,
     alignSelf: 'center',
   },
+  contenedorConfirmar: {
+    flex: 1,
+    justifyContent: 'center',
+    padding: 24,
+    width: '100%',
+    maxWidth: 500,
+    alignSelf: 'center',
+  },
   titulo: {
     fontSize: 22,
     fontWeight: 'bold',
@@ -448,12 +549,25 @@ const estilos = StyleSheet.create({
     borderRadius: 10,
     marginTop: 24,
   },
+  botonContorno: {
+    borderWidth: 2,
+    borderColor: '#1E3A5F',
+    padding: 14,
+    borderRadius: 10,
+    alignItems: 'center',
+    marginTop: 12,
+  },
   botonSecundario: {
     padding: 14,
     alignItems: 'center',
   },
   textoSecundario: {
     color: '#1E3A5F',
+    fontWeight: 'bold',
+    fontSize: 15,
+  },
+  textoCancelar: {
+    color: '#C62828',
     fontWeight: 'bold',
     fontSize: 15,
   },
