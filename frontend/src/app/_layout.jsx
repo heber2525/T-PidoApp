@@ -33,7 +33,26 @@ export default function LayoutRaiz() {
     <Stack screenOptions={{ headerTransparent: false }}>
       <Stack.Protected guard={sesion !== null}>
         <Stack.Screen name="index" options={{ title: 'Proveedores' }} />
-        <Stack.Screen name="proveedor/[id]" options={{ title: 'Proveedor' }} />
+        <Stack.Screen
+          name="proveedor/[id]/index"
+          options={{ title: 'Proveedor' }}
+        />
+        <Stack.Screen
+          name="proveedor/[id]/productos"
+          options={{ title: 'Productos' }}
+        />
+        <Stack.Screen
+          name="proveedor/[id]/pedidos"
+          options={{ title: 'Pedidos' }}
+        />
+        <Stack.Screen
+          name="proveedor/[id]/facturas"
+          options={{ title: 'Facturas' }}
+        />
+        <Stack.Screen
+          name="proveedor/[id]/ofertas"
+          options={{ title: 'Ofertas' }}
+        />
         <Stack.Screen
           name="formulario-proveedor"
           options={{ title: 'Proveedor' }}

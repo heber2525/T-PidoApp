@@ -1,6 +1,8 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   Link,
   router,
+  Stack,
   useFocusEffect,
   useLocalSearchParams,
 } from 'expo-router';
@@ -19,19 +21,18 @@ import {
 
 import { peticionApi } from '../../../lib/api';
 
-function Dato({ etiqueta, valor }) {
-  if (!valor) {
-    return null;
-  }
+function BotonSeccion({ icono, titulo, ruta }) {
   return (
-    <View style={estilos.dato}>
-      <Text style={estilos.etiqueta}>{etiqueta}</Text>
-      <Text style={estilos.valor}>{valor}</Text>
-    </View>
+    <Link href={ruta} asChild>
+      <Pressable style={estilos.botonSeccion}>
+        <Ionicons name={icono} size={26} color="#1E3A5F" />
+        <Text style={estilos.tituloSeccion}>{titulo}</Text>
+      </Pressable>
+    </Link>
   );
 }
 
-export default function Datos() {
+export default function FichaProveedor() {
   const { id } = useLocalSearchParams();
   const [proveedor, setProveedor] = useState(null);
   const [mensajeError, setMensajeError] = useState('');
@@ -87,20 +88,38 @@ export default function Datos() {
     return <ActivityIndicator size="large" style={estilos.cargando} />;
   }
 
+  const subtitulo = [proveedor.categoria, proveedor.personaContacto]
+    .filter(Boolean)
+    .join(' · ');
+
   return (
     <ScrollView contentContainerStyle={estilos.contenedor}>
+      <Stack.Screen
+        options={{
+          title: proveedor.nombreComercial,
+          headerRight: () => (
+            <Link href={'/formulario-proveedor?id=' + id} asChild>
+              <Pressable>
+                <Text style={estilos.editar}>Editar</Text>
+              </Pressable>
+            </Link>
+          ),
+        }}
+      />
+
       <Text style={estilos.nombre}>{proveedor.nombreComercial}</Text>
-      {proveedor.categoria ? (
-        <Text style={estilos.categoria}>{proveedor.categoria}</Text>
+      {subtitulo !== '' ? (
+        <Text style={estilos.subtitulo}>{subtitulo}</Text>
       ) : null}
 
-      <View style={estilos.filaBotones}>
+      <View style={estilos.fila}>
         {proveedor.telefono ? (
           <Pressable
             style={estilos.botonContacto}
             onPress={() => Linking.openURL('tel:' + proveedor.telefono)}
           >
-            <Text style={estilos.textoBotonContacto}>Llamar</Text>
+            <Ionicons name="call-outline" size={18} color="#1E3A5F" />
+            <Text style={estilos.textoContacto}>Llamar</Text>
           </Pressable>
         ) : null}
         {proveedor.whatsapp ? (
@@ -110,33 +129,46 @@ export default function Datos() {
               Linking.openURL('https://wa.me/' + proveedor.whatsapp)
             }
           >
-            <Text style={estilos.textoBotonContacto}>WhatsApp</Text>
+            <Ionicons name="logo-whatsapp" size={18} color="#1B7A34" />
+            <Text style={[estilos.textoContacto, estilos.textoWhatsapp]}>
+              WhatsApp
+            </Text>
           </Pressable>
         ) : null}
       </View>
 
-      <View style={estilos.tarjeta}>
-        <Dato etiqueta="Empresa" valor={proveedor.nombreEmpresa} />
-        <Dato etiqueta="CIF / NIF" valor={proveedor.cif} />
-        <Dato
-          etiqueta="Persona de contacto"
-          valor={proveedor.personaContacto}
-        />
-        <Dato etiqueta="Teléfono" valor={proveedor.telefono} />
-        <Dato etiqueta="WhatsApp" valor={proveedor.whatsapp} />
-        <Dato etiqueta="Email" valor={proveedor.email} />
-        <Dato etiqueta="Dirección" valor={proveedor.direccion} />
-        <Dato etiqueta="Observaciones" valor={proveedor.observaciones} />
-      </View>
-
-      <Link href={'/formulario-proveedor?id=' + id} asChild>
-        <Pressable style={estilos.botonEditar}>
-          <Text style={estilos.textoBotonEditar}>Editar</Text>
+      <Link href={'/proveedor/' + id + '/pedidos'} asChild>
+        <Pressable style={estilos.botonPedido}>
+          <Ionicons name="cart-outline" size={22} color="#fff" />
+          <Text style={estilos.textoPedido}>Hacer pedido</Text>
         </Pressable>
       </Link>
 
+      <View style={estilos.cuadricula}>
+        <BotonSeccion
+          icono="cube-outline"
+          titulo="Productos"
+          ruta={'/proveedor/' + id + '/productos'}
+        />
+        <BotonSeccion
+          icono="time-outline"
+          titulo="Pedidos"
+          ruta={'/proveedor/' + id + '/pedidos'}
+        />
+        <BotonSeccion
+          icono="document-text-outline"
+          titulo="Facturas"
+          ruta={'/proveedor/' + id + '/facturas'}
+        />
+        <BotonSeccion
+          icono="pricetag-outline"
+          titulo="Ofertas"
+          ruta={'/proveedor/' + id + '/ofertas'}
+        />
+      </View>
+
       <Pressable style={estilos.botonBorrar} onPress={confirmarBorrado}>
-        <Text style={estilos.textoBotonBorrar}>Borrar proveedor</Text>
+        <Text style={estilos.textoBorrar}>Borrar proveedor</Text>
       </Pressable>
     </ScrollView>
   );
@@ -157,73 +189,92 @@ const estilos = StyleSheet.create({
     textAlign: 'center',
     marginTop: 40,
   },
+  editar: {
+    color: '#1E3A5F',
+    fontWeight: 'bold',
+    fontSize: 16,
+  },
   nombre: {
     fontSize: 26,
     fontWeight: 'bold',
     color: '#1E3A5F',
   },
-  categoria: {
+  subtitulo: {
     fontSize: 15,
     color: '#666',
     marginTop: 4,
   },
-  filaBotones: {
+  fila: {
     flexDirection: 'row',
     gap: 12,
     marginTop: 16,
   },
   botonContacto: {
     flex: 1,
-    backgroundColor: '#1E3A5F',
-    padding: 12,
-    borderRadius: 8,
+    flexDirection: 'row',
+    justifyContent: 'center',
     alignItems: 'center',
+    gap: 6,
+    borderWidth: 1,
+    borderColor: '#C9D2DC',
+    backgroundColor: '#fff',
+    padding: 10,
+    borderRadius: 8,
   },
   botonWhatsapp: {
-    backgroundColor: '#25A244',
+    borderColor: '#BFE3C8',
+    backgroundColor: '#EAF7EE',
   },
-  textoBotonContacto: {
-    color: '#fff',
+  textoContacto: {
+    color: '#1E3A5F',
     fontWeight: 'bold',
     fontSize: 15,
   },
-  tarjeta: {
-    backgroundColor: '#fff',
-    borderRadius: 8,
-    padding: 16,
+  textoWhatsapp: {
+    color: '#1B7A34',
+  },
+  botonPedido: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#1E3A5F',
+    padding: 18,
+    borderRadius: 12,
     marginTop: 20,
   },
-  dato: {
+  textoPedido: {
+    color: '#fff',
+    fontSize: 18,
+    fontWeight: 'bold',
+  },
+  cuadricula: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    marginTop: 16,
+  },
+  botonSeccion: {
+    width: '48%',
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#E1E5EA',
+    borderRadius: 12,
+    padding: 18,
     marginBottom: 12,
   },
-  etiqueta: {
-    fontSize: 13,
-    color: '#888',
-  },
-  valor: {
+  tituloSeccion: {
     fontSize: 16,
-    color: '#222',
-    marginTop: 2,
-  },
-  botonEditar: {
-    borderWidth: 2,
-    borderColor: '#1E3A5F',
-    padding: 12,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginTop: 24,
-  },
-  textoBotonEditar: {
-    color: '#1E3A5F',
     fontWeight: 'bold',
-    fontSize: 16,
+    color: '#222',
+    marginTop: 8,
   },
   botonBorrar: {
     padding: 12,
     alignItems: 'center',
     marginTop: 12,
   },
-  textoBotonBorrar: {
+  textoBorrar: {
     color: '#C62828',
     fontWeight: 'bold',
     fontSize: 15,
