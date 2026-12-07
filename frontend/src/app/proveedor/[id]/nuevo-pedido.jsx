@@ -29,11 +29,33 @@ function obtenerSaludo() {
   return 'buenas noches';
 }
 
+function describirOferta(oferta) {
+  return oferta.productos
+    .map((linea) => Number(linea.cantidad) + ' x ' + linea.producto.nombre)
+    .join(', ');
+}
+
+function Contador({ cantidad, alRestar, alSumar }) {
+  return (
+    <View style={estilos.contador}>
+      <Pressable style={estilos.botonCantidad} onPress={alRestar}>
+        <Text style={estilos.textoCantidad}>−</Text>
+      </Pressable>
+      <Text style={estilos.cantidad}>{cantidad}</Text>
+      <Pressable style={estilos.botonCantidad} onPress={alSumar}>
+        <Text style={estilos.textoCantidad}>+</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 export default function NuevoPedido() {
   const { id } = useLocalSearchParams();
   const [proveedor, setProveedor] = useState(null);
   const [productos, setProductos] = useState([]);
+  const [ofertas, setOfertas] = useState([]);
   const [cantidades, setCantidades] = useState({});
+  const [cantidadesOfertas, setCantidadesOfertas] = useState({});
   const [observaciones, setObservaciones] = useState('');
   const [revisando, setRevisando] = useState(false);
   const [enviando, setEnviando] = useState(false);
@@ -51,8 +73,17 @@ export default function NuevoPedido() {
       const datosProductos = await peticionApi(
         '/api/proveedores/' + id + '/productos'
       );
+      const datosOfertas = await peticionApi(
+        '/api/proveedores/' + id + '/ofertas'
+      );
       setProveedor(datosProveedor);
       setProductos(datosProductos);
+      setOfertas(
+        datosOfertas.filter(
+          (oferta) =>
+            oferta.estado === 'activa' || oferta.estado === 'termina_pronto'
+        )
+      );
     } catch (error) {
       setMensajeError('No se han podido cargar los productos');
     }
@@ -60,8 +91,18 @@ export default function NuevoPedido() {
 
   function cambiarCantidad(productoId, diferencia) {
     const actual = cantidades[productoId] ?? 0;
-    const nueva = Math.max(0, actual + diferencia);
-    setCantidades({ ...cantidades, [productoId]: nueva });
+    setCantidades({
+      ...cantidades,
+      [productoId]: Math.max(0, actual + diferencia),
+    });
+  }
+
+  function cambiarCantidadOferta(ofertaId, diferencia) {
+    const actual = cantidadesOfertas[ofertaId] ?? 0;
+    setCantidadesOfertas({
+      ...cantidadesOfertas,
+      [ofertaId]: Math.max(0, actual + diferencia),
+    });
   }
 
   const lineas = productos
@@ -72,7 +113,19 @@ export default function NuevoPedido() {
       subtotal: cantidades[producto.id] * Number(producto.precio),
     }));
 
-  const total = lineas.reduce((suma, linea) => suma + linea.subtotal, 0);
+  const lineasOferta = ofertas
+    .filter((oferta) => (cantidadesOfertas[oferta.id] ?? 0) > 0)
+    .map((oferta) => ({
+      oferta: oferta,
+      cantidad: cantidadesOfertas[oferta.id],
+      subtotal: cantidadesOfertas[oferta.id] * Number(oferta.precioPaquete),
+    }));
+
+  const total =
+    lineas.reduce((suma, linea) => suma + linea.subtotal, 0) +
+    lineasOferta.reduce((suma, linea) => suma + linea.subtotal, 0);
+
+  const numeroElementos = lineas.length + lineasOferta.length;
 
   function crearMensaje() {
     let mensaje = 'Hola';
@@ -81,6 +134,18 @@ export default function NuevoPedido() {
     }
     mensaje = mensaje + ', ' + obtenerSaludo() + '.\n';
     mensaje = mensaje + 'Quería hacer el siguiente pedido:\n\n';
+
+    for (const linea of lineasOferta) {
+      mensaje =
+        mensaje +
+        '- ' +
+        linea.cantidad +
+        ' x ' +
+        linea.oferta.nombre +
+        ' (oferta): ' +
+        describirOferta(linea.oferta) +
+        '\n';
+    }
 
     for (const linea of lineas) {
       mensaje = mensaje + '- ' + linea.cantidad + ' x ' + linea.producto.nombre;
@@ -119,6 +184,10 @@ export default function NuevoPedido() {
             productoId: linea.producto.id,
             cantidad: linea.cantidad,
           })),
+          ofertas: lineasOferta.map((linea) => ({
+            ofertaId: linea.oferta.id,
+            cantidad: linea.cantidad,
+          })),
         }),
       });
 
@@ -131,7 +200,7 @@ export default function NuevoPedido() {
       setUrlWhatsapp(url);
       await Linking.openURL(url);
     } catch (error) {
-      setMensajeError('No se ha podido guardar el pedido');
+      setMensajeError('No se ha podido guardar el pedido. ' + error.message);
     }
     setEnviando(false);
   }
@@ -249,6 +318,21 @@ export default function NuevoPedido() {
           </Text>
 
           <View style={estilos.tarjeta}>
+            {lineasOferta.map((linea) => (
+              <View key={'oferta-' + linea.oferta.id} style={estilos.filaCesta}>
+                <View style={estilos.info}>
+                  <Text style={estilos.textoCesta}>
+                    {linea.cantidad} x {linea.oferta.nombre} (oferta)
+                  </Text>
+                  <Text style={estilos.detalle}>
+                    {describirOferta(linea.oferta)}
+                  </Text>
+                </View>
+                <Text style={estilos.importeCesta}>
+                  {formatearPrecio(linea.subtotal)}
+                </Text>
+              </View>
+            ))}
             {lineas.map((linea) => (
               <View key={linea.producto.id} style={estilos.filaCesta}>
                 <Text style={estilos.textoCesta}>
@@ -316,6 +400,46 @@ export default function NuevoPedido() {
         data={productos}
         keyExtractor={(producto) => producto.id.toString()}
         contentContainerStyle={estilos.lista}
+        ListHeaderComponent={
+          <View>
+            {ofertas.length > 0 && (
+              <View>
+                <Text style={estilos.seccion}>Ofertas activas</Text>
+                {ofertas.map((oferta) => {
+                  const cantidad = cantidadesOfertas[oferta.id] ?? 0;
+                  return (
+                    <View
+                      key={oferta.id}
+                      style={[
+                        estilos.filaOferta,
+                        cantidad > 0 && estilos.filaElegida,
+                      ]}
+                    >
+                      <View style={estilos.info}>
+                        <Text style={estilos.nombre}>{oferta.nombre}</Text>
+                        <Text style={estilos.detalle}>
+                          {describirOferta(oferta)}
+                        </Text>
+                        <Text style={estilos.precioOferta}>
+                          {formatearPrecio(oferta.precioPaquete)}
+                          {Number(oferta.ahorro) > 0
+                            ? ' · ahorras ' + formatearPrecio(oferta.ahorro)
+                            : ''}
+                        </Text>
+                      </View>
+                      <Contador
+                        cantidad={cantidad}
+                        alRestar={() => cambiarCantidadOferta(oferta.id, -1)}
+                        alSumar={() => cambiarCantidadOferta(oferta.id, 1)}
+                      />
+                    </View>
+                  );
+                })}
+              </View>
+            )}
+            <Text style={estilos.seccion}>Productos</Text>
+          </View>
+        }
         renderItem={({ item }) => {
           const cantidad = cantidades[item.id] ?? 0;
           return (
@@ -332,19 +456,11 @@ export default function NuevoPedido() {
                   {item.formato ? ' · ' + item.formato : ''}
                 </Text>
               </View>
-              <Pressable
-                style={estilos.botonCantidad}
-                onPress={() => cambiarCantidad(item.id, -1)}
-              >
-                <Text style={estilos.textoCantidad}>−</Text>
-              </Pressable>
-              <Text style={estilos.cantidad}>{cantidad}</Text>
-              <Pressable
-                style={estilos.botonCantidad}
-                onPress={() => cambiarCantidad(item.id, 1)}
-              >
-                <Text style={estilos.textoCantidad}>+</Text>
-              </Pressable>
+              <Contador
+                cantidad={cantidad}
+                alRestar={() => cambiarCantidad(item.id, -1)}
+                alSumar={() => cambiarCantidad(item.id, 1)}
+              />
             </View>
           );
         }}
@@ -357,16 +473,16 @@ export default function NuevoPedido() {
 
       <View style={estilos.pie}>
         <View>
-          <Text style={estilos.detalle}>{lineas.length} productos</Text>
+          <Text style={estilos.detalle}>{numeroElementos} elementos</Text>
           <Text style={estilos.totalPie}>{formatearPrecio(total)}</Text>
         </View>
         <Pressable
           style={[
             estilos.botonRevisar,
-            lineas.length === 0 && estilos.botonApagado,
+            numeroElementos === 0 && estilos.botonApagado,
           ]}
           onPress={() => setRevisando(true)}
-          disabled={lineas.length === 0}
+          disabled={numeroElementos === 0}
         >
           <Text style={estilos.textoBoton}>Revisar pedido</Text>
         </Pressable>
@@ -388,6 +504,30 @@ const estilos = StyleSheet.create({
     width: '100%',
     maxWidth: 500,
     alignSelf: 'center',
+  },
+  seccion: {
+    fontSize: 13,
+    fontWeight: 'bold',
+    color: '#666',
+    textTransform: 'uppercase',
+    marginTop: 8,
+    marginBottom: 8,
+  },
+  filaOferta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFF8E8',
+    borderWidth: 1,
+    borderColor: '#F2D9A0',
+    borderRadius: 8,
+    padding: 12,
+    marginBottom: 8,
+  },
+  precioOferta: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#1B7A34',
+    marginTop: 4,
   },
   filaProducto: {
     flexDirection: 'row',
@@ -414,6 +554,10 @@ const estilos = StyleSheet.create({
     fontSize: 13,
     color: '#666',
     marginTop: 2,
+  },
+  contador: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   botonCantidad: {
     width: 36,

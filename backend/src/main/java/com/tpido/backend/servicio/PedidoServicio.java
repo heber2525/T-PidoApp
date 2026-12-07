@@ -11,11 +11,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.tpido.backend.dto.LineaOfertaPedido;
 import com.tpido.backend.dto.LineaPedido;
 import com.tpido.backend.dto.NuevoPedido;
 import com.tpido.backend.modelo.DetallePedido;
+import com.tpido.backend.modelo.Oferta;
+import com.tpido.backend.modelo.OfertaPedido;
 import com.tpido.backend.modelo.Pedido;
 import com.tpido.backend.modelo.Producto;
+import com.tpido.backend.repositorio.OfertaRepositorio;
 import com.tpido.backend.repositorio.PedidoRepositorio;
 import com.tpido.backend.repositorio.ProductoRepositorio;
 
@@ -24,13 +28,16 @@ public class PedidoServicio {
 
     private final PedidoRepositorio pedidoRepositorio;
     private final ProductoRepositorio productoRepositorio;
+    private final OfertaRepositorio ofertaRepositorio;
     private final ProveedorServicio proveedorServicio;
 
     public PedidoServicio(PedidoRepositorio pedidoRepositorio,
                           ProductoRepositorio productoRepositorio,
+                          OfertaRepositorio ofertaRepositorio,
                           ProveedorServicio proveedorServicio) {
         this.pedidoRepositorio = pedidoRepositorio;
         this.productoRepositorio = productoRepositorio;
+        this.ofertaRepositorio = ofertaRepositorio;
         this.proveedorServicio = proveedorServicio;
     }
 
@@ -49,6 +56,14 @@ public class PedidoServicio {
     public Pedido crear(UUID usuarioId, Integer proveedorId, NuevoPedido datos) {
         proveedorServicio.obtener(usuarioId, proveedorId);
 
+        List<LineaPedido> lineas = datos.lineas() == null ? List.of() : datos.lineas();
+        List<LineaOfertaPedido> lineasOferta = datos.ofertas() == null ? List.of() : datos.ofertas();
+
+        if (lineas.isEmpty() && lineasOferta.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "El pedido debe tener al menos un producto o una oferta");
+        }
+
         Pedido pedido = new Pedido();
         pedido.setProveedorId(proveedorId);
         pedido.setFecha(LocalDateTime.now());
@@ -57,7 +72,7 @@ public class PedidoServicio {
 
         BigDecimal total = BigDecimal.ZERO;
 
-        for (LineaPedido linea : datos.lineas()) {
+        for (LineaPedido linea : lineas) {
             Producto producto = productoRepositorio
                     .findByIdAndProveedorIdAndActivoTrue(linea.productoId(), proveedorId)
                     .orElseThrow(() -> new ResponseStatusException(
@@ -66,6 +81,23 @@ public class PedidoServicio {
             DetallePedido detalle = new DetallePedido(producto, linea.cantidad(), producto.getPrecio());
             pedido.anadirDetalle(detalle);
             total = total.add(detalle.getSubtotal());
+        }
+
+        for (LineaOfertaPedido lineaOferta : lineasOferta) {
+            Oferta oferta = ofertaRepositorio.findByIdAndProveedorId(lineaOferta.ofertaId(), proveedorId)
+                    .orElseThrow(() -> new ResponseStatusException(
+                            HttpStatus.BAD_REQUEST, "Oferta no válida: " + lineaOferta.ofertaId()));
+
+            String estado = oferta.getEstado();
+            if (!estado.equals("activa") && !estado.equals("termina_pronto")) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "La oferta " + oferta.getNombre() + " no está activa");
+            }
+
+            OfertaPedido ofertaPedido = new OfertaPedido(
+                    oferta.getId(), oferta.getNombre(), lineaOferta.cantidad(), oferta.getPrecioPaquete());
+            pedido.anadirOferta(ofertaPedido);
+            total = total.add(ofertaPedido.getSubtotal());
         }
 
         pedido.setTotal(total.setScale(2, RoundingMode.HALF_UP));
