@@ -1,56 +1,72 @@
-# Welcome to your Expo app 👋
+T-Pido
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+App para organizar los pedidos a proveedores de un negocio de hostelería.
 
-## Get started
+Tengo un establecimiento de hostelería y hacer los pedidos sin una estructura es engorroso. Con T-Pido tengo a cada proveedor con lo que vende y sus precios, veo cuándo cambia un precio, sé si una oferta me compensa y hago el pedido por WhatsApp con un clic.
 
-1. Install dependencies
+Proyecto final del ciclo de Desarrollo de Aplicaciones Móviles · Heber Baraybar · Tutor: Jorge Chaves Cristobal
 
-   ```bash
-   npm install
-   ```
+Documentación
+Memoria (PDF)
+Memoria (Word)
+Presentación
+Diario de desarrollo
+Qué hace
+Proveedores con sus datos de contacto, WhatsApp y logo
+Productos de cada proveedor con su historial de precios
+Ofertas con el ahorro calculado y aviso cuando caducan
+Pedidos por WhatsApp que quedan guardados como pendientes o enviados
 
-2. Start the app
+Siguiente fase: escanear el albarán para ver si ha llegado todo y controlar las facturas pendientes de pagar.
 
-   ```bash
-   npx expo start
-   ```
+Tecnologías
+App: React Native con Expo (SDK 58)
+Backend: Java 21 y Spring Boot (API REST)
+Base de datos, login e imágenes: Supabase
+Carpetas
+frontend/ app de Expo
+backend/ API en Spring Boot
+supabase/migrations/ scripts SQL de la base de datos
+docs/ memoria y presentación
+Instalación
 
-In the output, you'll find options to open the app in a
+Hace falta Node.js, Java 21, una cuenta de Supabase y la app Expo Go en el móvil.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+1. Base de datos
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+En el SQL Editor de Supabase, ejecutar en orden los scripts de supabase/migrations (del 001 al 007). En Storage, crear un bucket público llamado logos.
 
-## Get a fresh project
+2. Backend
 
-When you're ready, run:
+Crear backend/.env:
 
-```bash
-npm run reset-project
-```
+DB_URL=jdbc:postgresql://<servidor de Supabase>:5432/postgres
+DB_USER=<usuario>
+DB_PASSWORD=<contraseña>
+SUPABASE_URL=https://<proyecto>.supabase.co
+SUPABASE_SECRET_KEY=<clave secreta>
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Arrancar:
 
-### Other setup steps
+cd backend
+./mvnw spring-boot:run
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+Para comprobar que funciona: http://localhost:8080/api/estado
 
-## Learn more
+3. App
 
-To learn more about developing your project with Expo, look at the following resources:
+Crear frontend/.env:
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+EXPO_PUBLIC_API_URL=http://<IP del ordenador>:8080
+EXPO_PUBLIC_SUPABASE_URL=https://<proyecto>.supabase.co
+EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<clave pública>
 
-## Join the community
+Arrancar:
 
-Join our community of developers creating universal apps.
+cd frontend
+npm install
+npx expo start
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Escanear el código QR con el móvil (en la misma WiFi) o pulsar w para abrirla en el navegador.
+
+Los archivos .env no se suben al repositorio.
