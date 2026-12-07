@@ -54,6 +54,10 @@ export default function LayoutRaiz() {
           options={{ title: 'Ofertas' }}
         />
         <Stack.Screen
+          name="proveedor/[id]/nuevo-pedido"
+          options={{ title: 'Nuevo pedido' }}
+        />
+        <Stack.Screen
           name="formulario-proveedor"
           options={{ title: 'Proveedor' }}
         />

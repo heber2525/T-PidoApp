@@ -1,0 +1,466 @@
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  FlatList,
+  Linking,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+
+import { peticionApi } from '../../../lib/api';
+
+function formatearPrecio(precio) {
+  return Number(precio).toFixed(2).replace('.', ',') + ' €';
+}
+
+function obtenerSaludo() {
+  const hora = new Date().getHours();
+  if (hora < 14) {
+    return 'buenos días';
+  }
+  if (hora < 21) {
+    return 'buenas tardes';
+  }
+  return 'buenas noches';
+}
+
+export default function NuevoPedido() {
+  const { id } = useLocalSearchParams();
+  const [proveedor, setProveedor] = useState(null);
+  const [productos, setProductos] = useState([]);
+  const [cantidades, setCantidades] = useState({});
+  const [observaciones, setObservaciones] = useState('');
+  const [revisando, setRevisando] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  const [mensajeError, setMensajeError] = useState('');
+
+  useEffect(() => {
+    cargarDatos();
+  }, [id]);
+
+  async function cargarDatos() {
+    try {
+      const datosProveedor = await peticionApi('/api/proveedores/' + id);
+      const datosProductos = await peticionApi(
+        '/api/proveedores/' + id + '/productos'
+      );
+      setProveedor(datosProveedor);
+      setProductos(datosProductos);
+    } catch (error) {
+      setMensajeError('No se han podido cargar los productos');
+    }
+  }
+
+  function cambiarCantidad(productoId, diferencia) {
+    const actual = cantidades[productoId] ?? 0;
+    const nueva = Math.max(0, actual + diferencia);
+    setCantidades({ ...cantidades, [productoId]: nueva });
+  }
+
+  const lineas = productos
+    .filter((producto) => (cantidades[producto.id] ?? 0) > 0)
+    .map((producto) => ({
+      producto: producto,
+      cantidad: cantidades[producto.id],
+      subtotal: cantidades[producto.id] * Number(producto.precio),
+    }));
+
+  const total = lineas.reduce((suma, linea) => suma + linea.subtotal, 0);
+
+  function crearMensaje() {
+    let mensaje = 'Hola';
+    if (proveedor.personaContacto) {
+      mensaje = mensaje + ' ' + proveedor.personaContacto;
+    }
+    mensaje = mensaje + ', ' + obtenerSaludo() + '.\n';
+    mensaje = mensaje + 'Quería hacer el siguiente pedido:\n\n';
+
+    for (const linea of lineas) {
+      mensaje = mensaje + '- ' + linea.cantidad + ' x ' + linea.producto.nombre;
+      if (linea.producto.formato) {
+        mensaje = mensaje + ' (' + linea.producto.formato + ')';
+      }
+      mensaje = mensaje + '\n';
+    }
+
+    if (observaciones.trim() !== '') {
+      mensaje = mensaje + '\nObservaciones: ' + observaciones.trim() + '\n';
+    }
+
+    mensaje = mensaje + '\nTotal estimado: ' + formatearPrecio(total) + '\n';
+    mensaje = mensaje + 'Muchas gracias.';
+    return mensaje;
+  }
+
+  async function enviarPorWhatsapp() {
+    setMensajeError('');
+
+    if (!proveedor.whatsapp) {
+      setMensajeError(
+        'Este proveedor no tiene WhatsApp. Añádelo desde Editar.'
+      );
+      return;
+    }
+
+    setEnviando(true);
+    try {
+      await peticionApi('/api/proveedores/' + id + '/pedidos', {
+        method: 'POST',
+        body: JSON.stringify({
+          observaciones: observaciones,
+          lineas: lineas.map((linea) => ({
+            productoId: linea.producto.id,
+            cantidad: linea.cantidad,
+          })),
+        }),
+      });
+
+      const url =
+        'https://wa.me/' +
+        proveedor.whatsapp +
+        '?text=' +
+        encodeURIComponent(crearMensaje());
+      await Linking.openURL(url);
+      router.back();
+    } catch (error) {
+      setMensajeError('No se ha podido guardar el pedido');
+    }
+    setEnviando(false);
+  }
+
+  if (mensajeError !== '' && proveedor === null) {
+    return <Text style={estilos.error}>{mensajeError}</Text>;
+  }
+
+  if (proveedor === null) {
+    return <ActivityIndicator size="large" style={estilos.cargando} />;
+  }
+
+  if (revisando) {
+    return (
+      <View style={estilos.pantalla}>
+        <Stack.Screen options={{ title: 'Revisar pedido' }} />
+        <ScrollView
+          contentContainerStyle={estilos.contenedor}
+          automaticallyAdjustKeyboardInsets
+          keyboardDismissMode="interactive"
+          keyboardShouldPersistTaps="handled"
+        >
+          <Text style={estilos.titulo}>
+            Pedido a {proveedor.nombreComercial}
+          </Text>
+
+          <View style={estilos.tarjeta}>
+            {lineas.map((linea) => (
+              <View key={linea.producto.id} style={estilos.filaCesta}>
+                <Text style={estilos.textoCesta}>
+                  {linea.cantidad} x {linea.producto.nombre}
+                </Text>
+                <Text style={estilos.importeCesta}>
+                  {formatearPrecio(linea.subtotal)}
+                </Text>
+              </View>
+            ))}
+            <View style={estilos.filaTotal}>
+              <Text style={estilos.textoTotal}>Total estimado</Text>
+              <Text style={estilos.textoTotal}>{formatearPrecio(total)}</Text>
+            </View>
+          </View>
+
+          <Text style={estilos.etiqueta}>Observaciones (opcional)</Text>
+          <TextInput
+            style={estilos.campo}
+            value={observaciones}
+            onChangeText={setObservaciones}
+            placeholder="Entregar antes de las 10"
+            multiline
+          />
+
+          {mensajeError !== '' && (
+            <Text style={estilos.error}>{mensajeError}</Text>
+          )}
+
+          <Pressable
+            style={estilos.botonWhatsapp}
+            onPress={enviarPorWhatsapp}
+            disabled={enviando}
+          >
+            {enviando ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <Text style={estilos.textoBoton}>Enviar por WhatsApp</Text>
+            )}
+          </Pressable>
+
+          <Pressable
+            style={estilos.botonSecundario}
+            onPress={() => setRevisando(false)}
+          >
+            <Text style={estilos.textoSecundario}>
+              Seguir añadiendo productos
+            </Text>
+          </Pressable>
+
+          <Text style={estilos.aviso}>
+            Se abrirá WhatsApp con el mensaje preparado. Revísalo y pulsa enviar
+            en WhatsApp.
+          </Text>
+        </ScrollView>
+      </View>
+    );
+  }
+
+  return (
+    <View style={estilos.pantalla}>
+      <Stack.Screen options={{ title: 'Nuevo pedido' }} />
+
+      <FlatList
+        data={productos}
+        keyExtractor={(producto) => producto.id.toString()}
+        contentContainerStyle={estilos.lista}
+        renderItem={({ item }) => {
+          const cantidad = cantidades[item.id] ?? 0;
+          return (
+            <View
+              style={[
+                estilos.filaProducto,
+                cantidad > 0 && estilos.filaElegida,
+              ]}
+            >
+              <View style={estilos.info}>
+                <Text style={estilos.nombre}>{item.nombre}</Text>
+                <Text style={estilos.detalle}>
+                  {formatearPrecio(item.precio)} / {item.unidad}
+                  {item.formato ? ' · ' + item.formato : ''}
+                </Text>
+              </View>
+              <Pressable
+                style={estilos.botonCantidad}
+                onPress={() => cambiarCantidad(item.id, -1)}
+              >
+                <Text style={estilos.textoCantidad}>−</Text>
+              </Pressable>
+              <Text style={estilos.cantidad}>{cantidad}</Text>
+              <Pressable
+                style={estilos.botonCantidad}
+                onPress={() => cambiarCantidad(item.id, 1)}
+              >
+                <Text style={estilos.textoCantidad}>+</Text>
+              </Pressable>
+            </View>
+          );
+        }}
+        ListEmptyComponent={
+          <Text style={estilos.vacio}>
+            Este proveedor no tiene productos. Añádelos desde Productos.
+          </Text>
+        }
+      />
+
+      <View style={estilos.pie}>
+        <View>
+          <Text style={estilos.detalle}>{lineas.length} productos</Text>
+          <Text style={estilos.totalPie}>{formatearPrecio(total)}</Text>
+        </View>
+        <Pressable
+          style={[
+            estilos.botonRevisar,
+            lineas.length === 0 && estilos.botonApagado,
+          ]}
+          onPress={() => setRevisando(true)}
+          disabled={lineas.length === 0}
+        >
+          <Text style={estilos.textoBoton}>Revisar pedido</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+const estilos = StyleSheet.create({
+  pantalla: {
+    flex: 1,
+    backgroundColor: '#F5F6F8',
+  },
+  cargando: {
+    marginTop: 40,
+  },
+  lista: {
+    padding: 16,
+    width: '100%',
+    maxWidth: 500,
+    alignSelf: 'center',
+  },
+  filaProducto: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#fff',
+    borderRadius: 8,
+    padding: 12,
+    marginBottom: 8,
+  },
+  filaElegida: {
+    borderColor: '#1E3A5F',
+  },
+  info: {
+    flex: 1,
+  },
+  nombre: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#1E3A5F',
+  },
+  detalle: {
+    fontSize: 13,
+    color: '#666',
+    marginTop: 2,
+  },
+  botonCantidad: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#E8EDF3',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  textoCantidad: {
+    fontSize: 20,
+    color: '#1E3A5F',
+    fontWeight: 'bold',
+  },
+  cantidad: {
+    width: 36,
+    textAlign: 'center',
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  vacio: {
+    textAlign: 'center',
+    color: '#888',
+    marginTop: 40,
+  },
+  pie: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: '#fff',
+    borderTopWidth: 1,
+    borderTopColor: '#E1E5EA',
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 28,
+  },
+  totalPie: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#222',
+  },
+  botonRevisar: {
+    backgroundColor: '#1E3A5F',
+    paddingVertical: 14,
+    paddingHorizontal: 20,
+    borderRadius: 10,
+  },
+  botonApagado: {
+    backgroundColor: '#A9B4C2',
+  },
+  textoBoton: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: 'bold',
+    textAlign: 'center',
+  },
+  contenedor: {
+    padding: 24,
+    width: '100%',
+    maxWidth: 500,
+    alignSelf: 'center',
+  },
+  titulo: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    color: '#1E3A5F',
+    marginBottom: 16,
+  },
+  tarjeta: {
+    backgroundColor: '#fff',
+    borderRadius: 8,
+    padding: 16,
+  },
+  filaCesta: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: 6,
+  },
+  textoCesta: {
+    flex: 1,
+    fontSize: 15,
+    color: '#222',
+  },
+  importeCesta: {
+    fontSize: 15,
+    color: '#222',
+  },
+  filaTotal: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    borderTopWidth: 1,
+    borderTopColor: '#E1E5EA',
+    marginTop: 8,
+    paddingTop: 10,
+  },
+  textoTotal: {
+    fontSize: 17,
+    fontWeight: 'bold',
+    color: '#1E3A5F',
+  },
+  etiqueta: {
+    fontSize: 13,
+    color: '#444',
+    marginTop: 20,
+    marginBottom: 4,
+  },
+  campo: {
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#ddd',
+    borderRadius: 8,
+    padding: 10,
+    fontSize: 15,
+    minHeight: 60,
+    textAlignVertical: 'top',
+  },
+  error: {
+    color: '#C62828',
+    textAlign: 'center',
+    marginTop: 16,
+  },
+  botonWhatsapp: {
+    backgroundColor: '#25A244',
+    padding: 16,
+    borderRadius: 10,
+    marginTop: 24,
+  },
+  botonSecundario: {
+    padding: 14,
+    alignItems: 'center',
+  },
+  textoSecundario: {
+    color: '#1E3A5F',
+    fontWeight: 'bold',
+    fontSize: 15,
+  },
+  aviso: {
+    fontSize: 13,
+    color: '#888',
+    textAlign: 'center',
+    marginTop: 4,
+  },
+});

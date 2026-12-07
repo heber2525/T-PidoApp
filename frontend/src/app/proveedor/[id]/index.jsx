@@ -137,7 +137,7 @@ export default function FichaProveedor() {
         ) : null}
       </View>
 
-      <Link href={'/proveedor/' + id + '/pedidos'} asChild>
+      <Link href={'/proveedor/' + id + '/nuevo-pedido'} asChild>
         <Pressable style={estilos.botonPedido}>
           <Ionicons name="cart-outline" size={22} color="#fff" />
           <Text style={estilos.textoPedido}>Hacer pedido</Text>
