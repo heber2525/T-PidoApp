@@ -15,7 +15,8 @@ export async function peticionApi(ruta, opciones = {}) {
   });
 
   if (!respuesta.ok) {
-    throw new Error('Error ' + respuesta.status);
+    const texto = await respuesta.text();
+    throw new Error('Error ' + respuesta.status + ': ' + texto);
   }
 
   if (respuesta.status === 204) {

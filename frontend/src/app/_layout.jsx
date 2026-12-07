@@ -61,6 +61,11 @@ export default function LayoutRaiz() {
           name="formulario-proveedor"
           options={{ title: 'Proveedor' }}
         />
+        <Stack.Screen
+          name="formulario-producto"
+          options={{ title: 'Producto' }}
+        />
+        <Stack.Screen name="formulario-oferta" options={{ title: 'Oferta' }} />
       </Stack.Protected>
 
       <Stack.Protected guard={sesion === null}>
