@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 
+import LogoProveedor from '../componentes/LogoProveedor';
 import { peticionApi } from '../lib/api';
 import { supabase } from '../lib/supabase';
 
@@ -74,10 +75,17 @@ export default function Index() {
           renderItem={({ item }) => (
             <Link href={'/proveedor/' + item.id} asChild>
               <Pressable style={estilos.tarjeta}>
-                <Text style={estilos.nombre}>{item.nombreComercial}</Text>
-                {item.categoria ? (
-                  <Text style={estilos.categoria}>{item.categoria}</Text>
-                ) : null}
+                <LogoProveedor
+                  rutaLogo={item.rutaLogo}
+                  nombre={item.nombreComercial}
+                  tamano={48}
+                />
+                <View style={estilos.textos}>
+                  <Text style={estilos.nombre}>{item.nombreComercial}</Text>
+                  {item.categoria ? (
+                    <Text style={estilos.categoria}>{item.categoria}</Text>
+                  ) : null}
+                </View>
               </Pressable>
             </Link>
           )}
@@ -125,10 +133,16 @@ const estilos = StyleSheet.create({
     marginTop: 40,
   },
   tarjeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
     backgroundColor: '#fff',
-    padding: 16,
-    borderRadius: 8,
+    padding: 14,
+    borderRadius: 10,
     marginBottom: 10,
+  },
+  textos: {
+    flex: 1,
   },
   nombre: {
     fontSize: 17,
@@ -138,7 +152,7 @@ const estilos = StyleSheet.create({
   categoria: {
     fontSize: 14,
     color: '#666',
-    marginTop: 4,
+    marginTop: 2,
   },
   vacio: {
     textAlign: 'center',
