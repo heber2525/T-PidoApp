@@ -86,6 +86,12 @@ export default function Index() {
           }
         />
       )}
+
+      <Link href="/formulario-proveedor" asChild>
+        <Pressable style={estilos.botonNuevo}>
+          <Text style={estilos.textoBotonNuevo}>+ Nuevo proveedor</Text>
+        </Pressable>
+      </Link>
     </View>
   );
 }
@@ -138,5 +144,17 @@ const estilos = StyleSheet.create({
     textAlign: 'center',
     color: '#888',
     marginTop: 40,
+  },
+  botonNuevo: {
+    backgroundColor: '#1E3A5F',
+    padding: 16,
+    borderRadius: 8,
+    alignItems: 'center',
+    marginTop: 8,
+  },
+  textoBotonNuevo: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: 'bold',
   },
 });
