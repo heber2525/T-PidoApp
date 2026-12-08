@@ -123,4 +123,8 @@ public class PedidoServicio {
         }
         return pedido;
     }
+    public Pedido cambiarEstado(Pedido pedido, String estado) {
+        pedido.setEstado(estado);
+        return pedidoRepositorio.save(pedido);
+    }
 }

@@ -24,6 +24,11 @@ const estados = {
     fondo: '#FBE7E7',
     color: '#C62828',
   },
+  recibido_con_incidencias: {
+    texto: 'Recibido con incidencias',
+    fondo: '#E3ECF7',
+    color: '#1E3A5F',
+  },
   cerrado: { texto: 'Cerrado', fondo: '#EEEEEE', color: '#555' },
 };
 
@@ -151,6 +156,26 @@ export default function Pedidos() {
                       Observaciones: {item.observaciones}
                     </Text>
                   ) : null}
+
+                  {item.estado !== 'pendiente' && (
+                    <Link
+                      href={{
+                        pathname: '/proveedor/[id]/albaran',
+                        params: { id: id, pedido: item.id },
+                      }}
+                      asChild
+                    >
+                      <Pressable style={estilos.botonAlbaran}>
+                        <Text style={estilos.textoBotonPequeno}>
+                          {item.estado === 'enviado'
+                            ? 'Comprobar albarán'
+                            : item.estado === 'con_incidencias'
+                              ? 'Resolver incidencias'
+                              : 'Ver albarán'}
+                        </Text>
+                      </Pressable>
+                    </Link>
+                  )}
 
                   {item.estado === 'pendiente' && (
                     <View style={estilos.filaBotones}>
@@ -286,6 +311,12 @@ const estilos = StyleSheet.create({
     borderRadius: 8,
     borderWidth: 1,
     borderColor: '#E3B3B3',
+  },
+  botonAlbaran: {
+    backgroundColor: '#1E3A5F',
+    padding: 10,
+    borderRadius: 8,
+    marginTop: 12,
   },
   textoBotonPequeno: {
     color: '#fff',

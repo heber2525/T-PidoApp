@@ -50,7 +50,7 @@ function Contador({ cantidad, alRestar, alSumar }) {
 }
 
 export default function NuevoPedido() {
-  const { id } = useLocalSearchParams();
+  const { id, reponer, origen, albaran, diferencias } = useLocalSearchParams();
   const [proveedor, setProveedor] = useState(null);
   const [productos, setProductos] = useState([]);
   const [ofertas, setOfertas] = useState([]);
@@ -84,6 +84,15 @@ export default function NuevoPedido() {
             oferta.estado === 'activa' || oferta.estado === 'termina_pronto'
         )
       );
+      if (reponer) {
+        const iniciales = {};
+        for (const parte of reponer.split(',')) {
+          const [productoId, cantidad] = parte.split('-');
+          iniciales[productoId] = Number(cantidad);
+        }
+        setCantidades(iniciales);
+        setObservaciones('Lo que faltó en el pedido nº ' + origen);
+      }
     } catch (error) {
       setMensajeError('No se han podido cargar los productos');
     }
@@ -190,7 +199,25 @@ export default function NuevoPedido() {
           })),
         }),
       });
-
+      if (albaran && diferencias) {
+        await peticionApi(
+          '/api/proveedores/' +
+            id +
+            '/pedidos/' +
+            origen +
+            '/albaranes/' +
+            albaran +
+            '/resolver',
+          {
+            method: 'PUT',
+            body: JSON.stringify({
+              diferencias: diferencias.split(',').map(Number),
+              resolucion: 'pedido',
+              pedidoReposicionId: pedido.id,
+            }),
+          }
+        );
+      }
       const url =
         'https://wa.me/' +
         proveedor.whatsapp +

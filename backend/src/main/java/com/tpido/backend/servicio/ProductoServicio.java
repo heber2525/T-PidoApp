@@ -3,6 +3,7 @@ package com.tpido.backend.servicio;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
+import java.math.BigDecimal;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -74,6 +75,19 @@ public class ProductoServicio {
         producto.setReferencia(datos.getReferencia());
         producto.setUnidad(datos.getUnidad());
         producto.setFormato(datos.getFormato());
+
+        return productoRepositorio.save(producto);
+    }
+    @Transactional
+    public Producto cambiarPrecio(UUID usuarioId, Integer proveedorId, Integer id, BigDecimal nuevoPrecio) {
+        Producto producto = obtener(usuarioId, proveedorId, id);
+
+        if (producto.getPrecio().compareTo(nuevoPrecio) != 0) {
+            historialPrecioRepositorio.save(
+                    new HistorialPrecio(producto.getId(), producto.getPrecio(), nuevoPrecio));
+            producto.setPrecio(nuevoPrecio);
+            producto.setFechaPrecio(LocalDateTime.now());
+        }
 
         return productoRepositorio.save(producto);
     }
