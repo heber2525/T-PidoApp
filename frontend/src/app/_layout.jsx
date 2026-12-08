@@ -32,7 +32,9 @@ export default function LayoutRaiz() {
   return (
     <Stack screenOptions={{ headerTransparent: false }}>
       <Stack.Protected guard={sesion !== null}>
-        <Stack.Screen name="index" options={{ title: 'Proveedores' }} />
+        <Stack.Screen name="index" options={{ title: 'T-Pido' }} />
+        <Stack.Screen name="proveedores" options={{ title: 'Proveedores' }} />
+        <Stack.Screen name="mis-datos" options={{ title: 'Mis datos' }} />
         <Stack.Screen
           name="proveedor/[id]/index"
           options={{ title: 'Proveedor' }}

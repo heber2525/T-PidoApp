@@ -1,174 +1,166 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Link, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import {
-  ActivityIndicator,
-  FlatList,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import LogoProveedor from '../componentes/LogoProveedor';
 import { peticionApi } from '../lib/api';
 import { supabase } from '../lib/supabase';
 
-export default function Index() {
-  const [proveedores, setProveedores] = useState([]);
-  const [busqueda, setBusqueda] = useState('');
-  const [cargando, setCargando] = useState(true);
-  const [mensajeError, setMensajeError] = useState('');
-
-  async function cargarProveedores(texto) {
-    setMensajeError('');
-    try {
-      let ruta = '/api/proveedores';
-      if (texto.trim() !== '') {
-        ruta = ruta + '?buscar=' + encodeURIComponent(texto.trim());
-      }
-      const datos = await peticionApi(ruta);
-      setProveedores(datos);
-    } catch (error) {
-      setMensajeError('No se han podido cargar los proveedores');
-    }
-    setCargando(false);
+function Boton({ icono, titulo, ruta, alPulsar, desactivado, aviso }) {
+  const contenido = (
+    <Pressable
+      style={StyleSheet.flatten([
+        estilos.boton,
+        desactivado && estilos.botonDesactivado,
+      ])}
+      onPress={alPulsar}
+      disabled={desactivado}
+    >
+      <Ionicons name={icono} size={30} color="#1E3A5F" />
+      <Text style={estilos.tituloBoton}>{titulo}</Text>
+      {aviso && <Text style={estilos.aviso}>{aviso}</Text>}
+    </Pressable>
+  );
+  if (ruta) {
+    return (
+      <Link href={ruta} asChild>
+        {contenido}
+      </Link>
+    );
   }
+  return contenido;
+}
+
+export default function Inicio() {
+  const [establecimiento, setEstablecimiento] = useState(null);
 
   useFocusEffect(
     useCallback(() => {
-      cargarProveedores(busqueda);
-    }, [busqueda])
+      cargarEstablecimiento();
+    }, [])
   );
+
+  async function cargarEstablecimiento() {
+    try {
+      setEstablecimiento(await peticionApi('/api/establecimiento'));
+    } catch (error) {
+      setEstablecimiento(null);
+    }
+  }
 
   async function cerrarSesion() {
     await supabase.auth.signOut();
   }
 
   return (
-    <View style={estilos.contenedor}>
-      <Stack.Screen
-        options={{
-          headerRight: () => (
-            <Pressable onPress={cerrarSesion}>
-              <Text style={estilos.salir}>Salir</Text>
-            </Pressable>
-          ),
-        }}
-      />
+    <ScrollView contentContainerStyle={estilos.contenido}>
+      <Stack.Screen options={{ headerShown: false }} />
 
-      <TextInput
-        style={estilos.buscador}
-        placeholder="Buscar proveedor..."
-        value={busqueda}
-        onChangeText={setBusqueda}
-      />
+      <View style={estilos.logo}>
+        <View style={estilos.icono}>
+          <Ionicons name="cart" size={44} color="#fff" />
+        </View>
+        <Text style={estilos.marca}>
+          T-<Text style={estilos.marcaColor}>Pido</Text>
+        </Text>
+        <Text style={estilos.lema}>Tus pedidos a proveedores, ordenados</Text>
+      </View>
 
-      {mensajeError !== '' && <Text style={estilos.error}>{mensajeError}</Text>}
+      <View style={estilos.saludo}>
+        <Text style={estilos.hola}>Hola,</Text>
+        <Text style={estilos.nombre}>
+          {establecimiento ? establecimiento.nombre : '…'}
+        </Text>
+      </View>
 
-      {cargando ? (
-        <ActivityIndicator size="large" style={estilos.cargando} />
-      ) : (
-        <FlatList
-          data={proveedores}
-          keyExtractor={(proveedor) => proveedor.id.toString()}
-          renderItem={({ item }) => (
-            <Link href={'/proveedor/' + item.id} asChild>
-              <Pressable style={estilos.tarjeta}>
-                <LogoProveedor
-                  rutaLogo={item.rutaLogo}
-                  nombre={item.nombreComercial}
-                  tamano={48}
-                />
-                <View style={estilos.textos}>
-                  <Text style={estilos.nombre}>{item.nombreComercial}</Text>
-                  {item.categoria ? (
-                    <Text style={estilos.categoria}>{item.categoria}</Text>
-                  ) : null}
-                </View>
-              </Pressable>
-            </Link>
-          )}
-          ListEmptyComponent={
-            <Text style={estilos.vacio}>Todavía no tienes proveedores</Text>
-          }
+      <View style={estilos.cuadricula}>
+        <Boton icono="business" titulo="Proveedores" ruta="/proveedores" />
+        <Boton icono="person-circle" titulo="Mis datos" ruta="/mis-datos" />
+        <Boton
+          icono="receipt"
+          titulo="Facturas"
+          desactivado
+          aviso="Próximamente"
         />
-      )}
-
-      <Link href="/formulario-proveedor" asChild>
-        <Pressable style={estilos.botonNuevo}>
-          <Text style={estilos.textoBotonNuevo}>+ Nuevo proveedor</Text>
-        </Pressable>
-      </Link>
-    </View>
+        <Boton icono="log-out" titulo="Salir" alPulsar={cerrarSesion} />
+      </View>
+    </ScrollView>
   );
 }
 
 const estilos = StyleSheet.create({
-  contenedor: {
-    flex: 1,
-    padding: 16,
+  contenido: {
+    flexGrow: 1,
+    padding: 24,
+    paddingTop: 80,
     backgroundColor: '#F5F6F8',
+    width: '100%',
+    maxWidth: 500,
+    alignSelf: 'center',
   },
-  salir: {
-    color: '#C62828',
-    fontWeight: 'bold',
-    fontSize: 16,
-  },
-  buscador: {
-    backgroundColor: '#fff',
-    borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 8,
-    padding: 12,
-    fontSize: 16,
-    marginBottom: 12,
-  },
-  error: {
-    color: '#C62828',
-    textAlign: 'center',
-    marginBottom: 12,
-  },
-  cargando: {
-    marginTop: 40,
-  },
-  tarjeta: {
-    flexDirection: 'row',
+  logo: {
     alignItems: 'center',
-    gap: 14,
-    backgroundColor: '#fff',
-    padding: 14,
-    borderRadius: 10,
-    marginBottom: 10,
   },
-  textos: {
-    flex: 1,
+  icono: {
+    width: 88,
+    height: 88,
+    borderRadius: 24,
+    backgroundColor: '#1E3A5F',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  nombre: {
-    fontSize: 17,
+  marca: {
+    fontSize: 40,
     fontWeight: 'bold',
     color: '#1E3A5F',
+    marginTop: 12,
   },
-  categoria: {
-    fontSize: 14,
+  marcaColor: {
+    color: '#25A244',
+  },
+  lema: {
+    fontSize: 15,
     color: '#666',
-    marginTop: 2,
+    marginTop: 4,
   },
-  vacio: {
-    textAlign: 'center',
-    color: '#888',
-    marginTop: 40,
+  saludo: {
+    marginTop: 36,
+    marginBottom: 16,
   },
-  botonNuevo: {
-    backgroundColor: '#1E3A5F',
-    padding: 16,
-    borderRadius: 8,
+  hola: {
+    fontSize: 18,
+    color: '#555',
+  },
+  nombre: {
+    fontSize: 26,
+    fontWeight: 'bold',
+    color: '#222',
+  },
+  cuadricula: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    rowGap: 14,
+  },
+  boton: {
+    width: '48%',
+    backgroundColor: '#fff',
+    borderRadius: 14,
+    paddingVertical: 24,
     alignItems: 'center',
-    marginTop: 8,
   },
-  textoBotonNuevo: {
-    color: '#fff',
+  botonDesactivado: {
+    opacity: 0.5,
+  },
+  tituloBoton: {
     fontSize: 16,
     fontWeight: 'bold',
+    color: '#1E3A5F',
+    marginTop: 8,
+  },
+  aviso: {
+    fontSize: 12,
+    color: '#888',
+    marginTop: 2,
   },
 });
