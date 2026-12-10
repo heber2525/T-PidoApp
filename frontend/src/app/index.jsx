@@ -76,12 +76,7 @@ export default function Inicio() {
       <View style={estilos.cuadricula}>
         <Boton icono="business" titulo="Proveedores" ruta="/proveedores" />
         <Boton icono="person-circle" titulo="Mis datos" ruta="/mis-datos" />
-        <Boton
-          icono="receipt"
-          titulo="Facturas"
-          desactivado
-          aviso="Próximamente"
-        />
+        <Boton icono="receipt" titulo="Facturas" ruta="/facturas" />
         <Boton icono="log-out" titulo="Salir" alPulsar={cerrarSesion} />
       </View>
     </ScrollView>

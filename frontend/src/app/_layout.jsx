@@ -35,6 +35,7 @@ export default function LayoutRaiz() {
         <Stack.Screen name="index" options={{ title: 'T-Pido' }} />
         <Stack.Screen name="proveedores" options={{ title: 'Proveedores' }} />
         <Stack.Screen name="mis-datos" options={{ title: 'Mis datos' }} />
+        <Stack.Screen name="facturas" options={{ title: 'Facturas' }} />
         <Stack.Screen
           name="proveedor/[id]/index"
           options={{ title: 'Proveedor' }}

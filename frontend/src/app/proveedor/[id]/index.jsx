@@ -154,8 +154,25 @@ export default function FichaProveedor() {
 
         <View style={estilos.textosCabecera}>
           <Text style={estilos.nombre}>{proveedor.nombreComercial}</Text>
-          {subtitulo !== '' ? (
-            <Text style={estilos.subtitulo}>{subtitulo}</Text>
+          {proveedor.categoria ? (
+            <View style={estilos.lineaDato}>
+              <Ionicons name="pricetag-outline" size={15} color="#666" />
+              <Text style={estilos.subtitulo}>
+                Productos:{' '}
+                <Text style={estilos.valorDato}>{proveedor.categoria}</Text>
+              </Text>
+            </View>
+          ) : null}
+          {proveedor.personaContacto ? (
+            <View style={estilos.lineaDato}>
+              <Ionicons name="person-outline" size={15} color="#666" />
+              <Text style={estilos.subtitulo}>
+                Contacto:{' '}
+                <Text style={estilos.valorDato}>
+                  {proveedor.personaContacto}
+                </Text>
+              </Text>
+            </View>
           ) : null}
         </View>
       </View>
@@ -271,7 +288,16 @@ const estilos = StyleSheet.create({
   subtitulo: {
     fontSize: 15,
     color: '#666',
+  },
+  lineaDato: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     marginTop: 4,
+  },
+  valorDato: {
+    color: '#222',
+    fontWeight: '600',
   },
   fila: {
     flexDirection: 'row',
