@@ -146,6 +146,31 @@ public class AlbaranServicio {
         return guardado;
     }
 
+    @Transactional
+    public void eliminar(UUID usuarioId, Integer proveedorId, Integer albaranId) {
+        Albaran albaran = albaranRepositorio.findById(albaranId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Albarán no encontrado"));
+        Pedido pedido = pedidoServicio.obtener(usuarioId, proveedorId, albaran.getPedidoId());
+
+        albaranRepositorio.delete(albaran);
+        albaranRepositorio.flush();
+
+        if (albaranRepositorio.findByPedidoIdOrderByFechaSubidaDesc(pedido.getId()).isEmpty()
+                && !"pendiente".equals(pedido.getEstado())) {
+            pedidoServicio.cambiarEstado(pedido, "enviado");
+        }
+
+        if (albaran.getRutaImagen() != null) {
+            for (String ruta : albaran.getRutaImagen().split(",")) {
+                try {
+                    almacenamientoServicio.borrar(BUCKET_ALBARANES, ruta);
+                } catch (ResponseStatusException e) {
+                    continue;
+                }
+            }
+        }
+    }
+
     private byte[] validarPagina(ArchivoBase64 pagina) {
         if (!TIPOS_IMAGEN.contains(pagina.tipo())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Las fotos deben ser JPG o PNG");

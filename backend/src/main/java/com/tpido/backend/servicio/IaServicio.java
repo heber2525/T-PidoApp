@@ -19,6 +19,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 @Service
 public class IaServicio {
+
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record Parte(String text, DatosImagen inlineData) {}
     public record DatosImagen(String mimeType, String data) {}
@@ -30,6 +31,8 @@ public class IaServicio {
     public record LineaLeida(Integer productoId, String descripcion, BigDecimal cantidad, BigDecimal precio) {}
     public record LecturaAlbaran(String numero, String fecha, List<LineaLeida> lineas) {}
     public record LineaEsperada(Integer productoId, String nombre, BigDecimal cantidad, BigDecimal precio) {}
+    public record LecturaFactura(String numero, String fecha, BigDecimal baseImponible,
+                                 BigDecimal total, String numeroAlbaran) {}
 
     private final RestClient cliente = RestClient.create();
     private final JsonMapper jsonMapper;
@@ -46,11 +49,31 @@ public class IaServicio {
 
     public LecturaAlbaran leerAlbaran(List<ArchivoBase64> paginas, List<LineaEsperada> esperadas) {
         List<Parte> partes = new ArrayList<>();
-        partes.add(new Parte(crearInstrucciones(esperadas, paginas.size()), null));
+        partes.add(new Parte(instruccionesAlbaran(esperadas, paginas.size()), null));
         for (ArchivoBase64 pagina : paginas) {
             partes.add(new Parte(null, new DatosImagen(pagina.tipo(), pagina.contenido())));
         }
+        String texto = preguntar(partes);
+        try {
+            return jsonMapper.readValue(texto, LecturaAlbaran.class);
+        } catch (RuntimeException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "No se ha podido entender el albarán");
+        }
+    }
 
+    public LecturaFactura leerFactura(ArchivoBase64 archivo) {
+        List<Parte> partes = List.of(
+                new Parte(instruccionesFactura(), null),
+                new Parte(null, new DatosImagen(archivo.tipo(), archivo.contenido())));
+        String texto = preguntar(partes);
+        try {
+            return jsonMapper.readValue(texto, LecturaFactura.class);
+        } catch (RuntimeException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "No se ha podido entender la factura");
+        }
+    }
+
+    private String preguntar(List<Parte> partes) {
         PeticionGemini peticion = new PeticionGemini(
                 List.of(new Contenido(partes)),
                 new Configuracion("application/json"));
@@ -73,16 +96,10 @@ public class IaServicio {
         }
 
         String texto = respuesta.candidates().get(0).content().parts().get(0).text();
-        texto = texto.replace("```json", "").replace("```", "").trim();
-
-        try {
-            return jsonMapper.readValue(texto, LecturaAlbaran.class);
-        } catch (RuntimeException e) {
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "No se ha podido entender el albarán");
-        }
+        return texto.replace("```json", "").replace("```", "").trim();
     }
 
-    private String crearInstrucciones(List<LineaEsperada> esperadas, int numeroPaginas) {
+    private String instruccionesAlbaran(List<LineaEsperada> esperadas, int numeroPaginas) {
         StringBuilder pedido = new StringBuilder();
         for (LineaEsperada linea : esperadas) {
             pedido.append("- productoId ").append(linea.productoId())
@@ -111,5 +128,19 @@ public class IaServicio {
                 La cantidad es el número de unidades o cajas, y el precio es el
                 precio por unidad o caja, sin IVA, con punto decimal.
                 """.formatted(pedido);
+    }
+
+    private String instruccionesFactura() {
+        return """
+                El archivo es una factura de un proveedor de hostelería.
+                Responde solo con este JSON, sin texto adicional:
+                {"numero": "número de la factura o null",
+                 "fecha": "fecha de la factura en formato dd/mm/aaaa o null",
+                 "baseImponible": 120.00,
+                 "total": 132.00,
+                 "numeroAlbaran": "número del albarán al que se refiere la factura o null"}
+                La base imponible es el importe sin IVA y el total es con IVA.
+                Usa punto decimal. Si un dato no aparece, pon null.
+                """;
     }
 }

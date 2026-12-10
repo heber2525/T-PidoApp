@@ -9,12 +9,14 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.tpido.backend.dto.NuevoAlbaran;
+import com.tpido.backend.dto.ResolverDiferencias;
 import com.tpido.backend.modelo.Albaran;
 import com.tpido.backend.servicio.AlbaranServicio;
 
@@ -44,6 +46,15 @@ public class ControladorAlbaran {
                              @PathVariable Integer pedidoId,
                              @Valid @RequestBody NuevoAlbaran datos) {
         return albaranServicio.comprobar(obtenerUsuarioId(token), proveedorId, pedidoId, datos);
+    }
+
+    @PutMapping("/{albaranId}/resolver")
+    public Albaran resolver(@AuthenticationPrincipal Jwt token,
+                            @PathVariable Integer proveedorId,
+                            @PathVariable Integer pedidoId,
+                            @PathVariable Integer albaranId,
+                            @Valid @RequestBody ResolverDiferencias datos) {
+        return albaranServicio.resolver(obtenerUsuarioId(token), proveedorId, pedidoId, albaranId, datos);
     }
 
     private UUID obtenerUsuarioId(Jwt token) {

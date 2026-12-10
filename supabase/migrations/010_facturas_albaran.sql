@@ -1,0 +1,4 @@
+ALTER TABLE facturas
+ADD COLUMN albaran_id INTEGER REFERENCES albaranes (id) ON DELETE SET NULL,
+ADD COLUMN tipo_archivo VARCHAR(50),
+ADD COLUMN base_imponible DECIMAL(10, 2);

@@ -5,6 +5,8 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -44,13 +46,30 @@ public class AlmacenamientoServicio {
         enviar(peticion, "No se ha podido borrar el archivo");
     }
 
-    private void enviar(HttpRequest peticion, String mensajeError) {
+    public String crearUrlFirmada(String bucket, String ruta, int segundos) {
+        HttpRequest peticion = HttpRequest.newBuilder()
+                .uri(URI.create(urlSupabase + "/storage/v1/object/sign/" + bucket + "/" + ruta))
+                .header("apikey", claveSecreta)
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString("{\"expiresIn\":" + segundos + "}"))
+                .build();
+        String cuerpo = enviar(peticion, "No se ha podido abrir el archivo");
+
+        Matcher encontrado = Pattern.compile("\"signedURL\"\\s*:\\s*\"([^\"]+)\"").matcher(cuerpo);
+        if (!encontrado.find()) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "No se ha podido abrir el archivo");
+        }
+        return urlSupabase + "/storage/v1" + encontrado.group(1);
+    }
+
+    private String enviar(HttpRequest peticion, String mensajeError) {
         try {
             HttpResponse<String> respuesta = cliente.send(peticion, HttpResponse.BodyHandlers.ofString());
             if (respuesta.statusCode() >= 300) {
                 throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
                         mensajeError + ": " + respuesta.body());
             }
+            return respuesta.body();
         } catch (IOException e) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "No se ha podido conectar con el almacenamiento");
         } catch (InterruptedException e) {
